@@ -401,25 +401,33 @@ export async function webhookRoutes(app) {
     return serializeWebhook(webhook)
   })
 
-  // DELETE /v1/webhooks/:id — deactivate webhook
+  // DELETE /v1/webhooks/:id — permanently delete webhook and its deliveries
   app.delete('/:id', {
     schema: {
-      description: 'Delete (deactivate) a webhook subscription',
+      description: 'Delete a webhook subscription and its delivery records. Pause with PATCH { active: false } instead.',
       tags: ['Webhooks'],
-      params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }
+      params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      response: {
+        200: {
+          type: 'object',
+          required: ['message', 'id'],
+          properties: {
+            message: { type: 'string' },
+            id: { type: 'string' }
+          }
+        }
+      }
     }
   }, async (req, reply) => {
     const dev = await resolveDeveloper(req, reply)
     if (reply.sent) return
 
-    const webhook = await Webhook.findOneAndUpdate(
-      { _id: req.params.id, apiKey: dev.apiKey },
-      { active: false, updatedAt: new Date() },
-      { new: true }
-    )
+    const webhook = await Webhook.findOneAndDelete({ _id: req.params.id, apiKey: dev.apiKey })
     if (!webhook) return reply.code(404).send({ error: 'Not Found', message: 'Webhook not found' })
 
-    return { message: 'Webhook deactivated', id: webhook._id }
+    await WebhookDelivery.deleteMany({ webhookId: webhook._id })
+
+    return { message: 'Webhook deleted', id: webhook._id }
   })
 
   // GET /v1/webhooks/:id/deliveries — last deliveries for a webhook
