@@ -23,7 +23,7 @@ Dev and tests never use the production database: unit tests spin up `mongodb-mem
 | GET | `/v1/webhooks` | JWT or `X-API-Key` | — |
 | GET | `/v1/webhooks/:id` | JWT or `X-API-Key` | — |
 | PATCH | `/v1/webhooks/:id` | JWT or `X-API-Key` | `{ url?, events?, filters?, active? }` |
-| DELETE | `/v1/webhooks/:id` | JWT or `X-API-Key` | deactivates |
+| DELETE | `/v1/webhooks/:id` | JWT or `X-API-Key` | permanently deletes the webhook and its delivery records. Pause with `PATCH { active: false }` |
 | POST | `/v1/webhooks/:id/rotate-secret` | JWT or `X-API-Key` | — |
 | POST | `/v1/webhooks/:id/test` | JWT or `X-API-Key` | test ping |
 | GET | `/v1/webhooks/:id/deliveries` | JWT or `X-API-Key` | last 20 attempts |

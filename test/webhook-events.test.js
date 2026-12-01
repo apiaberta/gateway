@@ -793,3 +793,119 @@ test('POST /v1/webhooks/:id/rotate-secret rotates for the owner and 404s for any
   await app.close()
 })
 
+test('DELETE /v1/webhooks/:id removes the webhook from the list and deletes deliveries', async () => {
+  const owner = await seedDeveloper()
+  const app = await buildApp()
+  const headers = { 'x-api-key': owner.apiKey, 'content-type': 'application/json' }
+
+  const created = await app.inject({
+    method: 'POST',
+    url: '/v1/webhooks',
+    headers,
+    payload: { url: 'https://example.com/hook', events: ['ipma.warning.new'] }
+  })
+  assert.equal(created.statusCode, 201, created.body)
+  const webhookId = created.json().id
+
+  const keep = await seedWebhook(owner, { events: ['base.contract.new'], url: 'https://example.com/keep' })
+  await WebhookDelivery.create([
+    { webhookId, event: 'ipma.warning.new', payload: { id: '1' }, status: 'delivered' },
+    { webhookId, event: 'test.ping', payload: { id: '2' }, status: 'failed' },
+    { webhookId: keep._id, event: 'base.contract.new', payload: { id: '3' }, status: 'pending' }
+  ])
+
+  const paused = await app.inject({
+    method: 'PATCH',
+    url: `/v1/webhooks/${keep._id}`,
+    headers,
+    payload: { active: false }
+  })
+  assert.equal(paused.statusCode, 200, paused.body)
+  assert.equal(paused.json().active, false)
+
+  const deleted = await app.inject({
+    method: 'DELETE',
+    url: `/v1/webhooks/${webhookId}`,
+    headers
+  })
+  assert.equal(deleted.statusCode, 200, deleted.body)
+  const body = deleted.json()
+  assert.equal(body.message, 'Webhook deleted')
+  assert.equal(String(body.id), webhookId)
+
+  const listed = await app.inject({ method: 'GET', url: '/v1/webhooks', headers })
+  assert.equal(listed.statusCode, 200)
+  const list = listed.json()
+  const ids = list.data.map(w => String(w.id))
+  assert.equal(ids.includes(webhookId), false)
+  assert.ok(ids.includes(String(keep._id)))
+  assert.equal(list.data.find(w => String(w.id) === String(keep._id)).active, false)
+
+  const detail = await app.inject({
+    method: 'GET',
+    url: `/v1/webhooks/${webhookId}`,
+    headers
+  })
+  assert.equal(detail.statusCode, 404)
+  assert.equal(await Webhook.findById(webhookId), null)
+
+  assert.equal(await WebhookDelivery.countDocuments({ webhookId }), 0)
+  assert.equal(await WebhookDelivery.countDocuments({ webhookId: keep._id }), 1)
+
+  const missing = await app.inject({
+    method: 'DELETE',
+    url: '/v1/webhooks/000000000000000000000000',
+    headers
+  })
+  assert.equal(missing.statusCode, 404)
+
+  await app.close()
+})
+
+test('DELETE /v1/webhooks/:id returns 404 for another account and leaves the webhook', async () => {
+  const owner = await seedDeveloper()
+  const other = await Developer.create({
+    email: 'other-delete@example.com',
+    passwordHash: 'x',
+    apiKey: 'ak_other_delete_webhooks',
+    name: 'Other'
+  })
+  const app = await buildApp()
+  const ownerHeaders = { 'x-api-key': owner.apiKey, 'content-type': 'application/json' }
+
+  const created = await app.inject({
+    method: 'POST',
+    url: '/v1/webhooks',
+    headers: ownerHeaders,
+    payload: { url: 'https://example.com/hook', events: ['ipma.warning.new'] }
+  })
+  assert.equal(created.statusCode, 201, created.body)
+  const webhookId = created.json().id
+  await WebhookDelivery.create({
+    webhookId,
+    event: 'ipma.warning.new',
+    payload: { id: '1' },
+    status: 'delivered'
+  })
+
+  const unauth = await app.inject({
+    method: 'DELETE',
+    url: `/v1/webhooks/${webhookId}`
+  })
+  assert.equal(unauth.statusCode, 401)
+
+  const stolen = await app.inject({
+    method: 'DELETE',
+    url: `/v1/webhooks/${webhookId}`,
+    headers: { 'x-api-key': other.apiKey }
+  })
+  assert.equal(stolen.statusCode, 404)
+  assert.ok(await Webhook.findById(webhookId))
+  assert.equal(await WebhookDelivery.countDocuments({ webhookId }), 1)
+
+  const listed = await app.inject({ method: 'GET', url: '/v1/webhooks', headers: ownerHeaders })
+  assert.ok(listed.json().data.some(w => String(w.id) === webhookId))
+
+  await app.close()
+})
+
