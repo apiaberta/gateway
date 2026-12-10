@@ -262,6 +262,7 @@ test('every /v1/status service is covered by an event or documented as lookup-on
   }
   assert.ok(LOOKUP_ONLY_SERVICES.some(s => s.service === '/v1/nif'))
   assert.ok(LOOKUP_ONLY_SERVICES.some(s => s.service === '/v1/geo'))
+  assert.ok(LOOKUP_ONLY_SERVICES.some(s => s.service === '/v1/postal'))
   assert.ok(LOOKUP_ONLY_SERVICES.some(s => s.service === '/v1/contracts'))
   assert.equal(SUPPORTED_EVENTS.includes('contracts.contract.new'), false)
 })

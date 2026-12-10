@@ -333,6 +333,12 @@ export const LOOKUP_ONLY_SERVICES = [
     reason_pt: 'Geografia administrativa de consulta (distritos, municípios, freguesias, códigos postais). Não gera eventos.'
   },
   {
+    service: '/v1/postal',
+    name: 'Postal / streets / addresses (open data)',
+    reason: 'On-demand street/address search from INE BNM + OSM. Monthly ingest, no event feed.',
+    reason_pt: 'Pesquisa pontual de ruas/moradas (INE BNM + OSM). Ingestão mensal; não gera eventos.'
+  },
+  {
     service: '/v1/contracts',
     name: 'Public Contracts alias (BASE)',
     reason: 'Alias of /v1/base. Subscribe to base.contract.new.',

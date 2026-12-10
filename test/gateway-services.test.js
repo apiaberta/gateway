@@ -66,7 +66,7 @@ const NEW_SERVICES = [
 
 const EXISTING_PREFIXES = [
   '/fuel', '/ipma', '/base', '/ev', '/ine', '/anpc', '/bdp',
-  '/contracts', '/geo', '/nif', '/prr', '/pt2030', '/dre', '/nasafirms'
+  '/contracts', '/geo', '/postal', '/nif', '/prr', '/pt2030', '/dre', '/nasafirms'
 ]
 
 function serviceByPrefix(prefix) {
@@ -122,8 +122,34 @@ test('registers additional services with default localhost ports', () => {
   }
 })
 
-test('gateway has 19 services after adding the five connectors (14 + 5)', () => {
+test('gateway has 20 services after adding /postal (same connector as /geo)', () => {
   assert.equal(config.services.length, EXISTING_PREFIXES.length + NEW_SERVICES.length)
+  assert.equal(config.services.length, 20)
+})
+
+test('/postal is public and shares GEO_SERVICE_URL with /geo', async () => {
+  const geo = serviceByPrefix('/geo')
+  const postal = serviceByPrefix('/postal')
+  assert.ok(postal)
+  assert.equal(postal.target, geo.target)
+  assert.ok(PUBLIC_ROUTES.includes('/v1/postal'))
+
+  const req = { url: '/v1/postal/search?q=boavista', headers: {} }
+  const reply = {
+    code() { throw new Error('auth should skip /v1/postal') },
+    send() { throw new Error('auth should skip /v1/postal') },
+    header() { return this }
+  }
+  await authenticate(req, reply)
+
+  const targets = await evalConfig(
+    { GEO_SERVICE_URL: 'http://example.test:3009' },
+    `config.services.filter(s => s.prefix === '/geo' || s.prefix === '/postal').map(s => [s.prefix, s.target])`
+  )
+  assert.deepEqual(targets, [
+    ['/geo', 'http://example.test:3009'],
+    ['/postal', 'http://example.test:3009']
+  ])
 })
 
 test('BDP default port is 3008', () => {
@@ -205,6 +231,7 @@ test('every registered service has an explicit cache TTL', () => {
     '/bdp': 3600,
     '/contracts': 1800,
     '/geo': 3600,
+    '/postal': 600,
     '/nif': 300,
     '/prr': 3600,
     '/pt2030': 3600,
@@ -245,6 +272,10 @@ test('isOpaqueUpstreamError detects Cloudflare and HTML 5xx bodies', () => {
 })
 
 test('proxy strips /v1 and keeps the connector prefix and query string', () => {
+  assert.equal(
+    buildConnectorUrl('http://localhost:3009', '/v1/postal/search?q=boavista'),
+    'http://localhost:3009/postal/search?q=boavista'
+  )
   assert.equal(
     buildConnectorUrl('http://localhost:3017', '/v1/carris/vehicles'),
     'http://localhost:3017/carris/vehicles'
@@ -394,9 +425,11 @@ test('.env.example documents the new and previously missing service URLs', () =>
     'PARLAMENTO_SERVICE_URL=http://localhost:3019',
     'SNS_SERVICE_URL=http://localhost:3020',
     'FARMACIAS_SERVICE_URL=http://localhost:3007',
-    'BDP_SERVICE_URL=http://localhost:3008'
+    'BDP_SERVICE_URL=http://localhost:3008',
+    'GEO_SERVICE_URL=http://localhost:3009'
   ]
   for (const line of expected) {
     assert.ok(envExample.includes(line), line)
   }
+  assert.ok(envExample.includes('connector-geo'), 'postal shares GEO_SERVICE_URL comment')
 })

@@ -71,6 +71,11 @@ export const config = {
       target: process.env.GEO_SERVICE_URL || 'http://localhost:3009'
     },
     {
+      name:   'Postal / streets / addresses (open data)',
+      prefix: '/postal',
+      target: process.env.GEO_SERVICE_URL || 'http://localhost:3009'
+    },
+    {
       name:   'NIF Validator',
       prefix: '/nif',
       target: process.env.NIF_SERVICE_URL || 'http://localhost:3013'
