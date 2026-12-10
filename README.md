@@ -75,6 +75,7 @@ The gateway routes to these microservices:
 - **/v1/farmacias** → Farmácias (Infarmed / Linha 1400)
 - **/v1/bdp** → Banco de Portugal data
 - **/v1/geo** → Geographic data (geoapi.pt)
+- **/v1/postal** → Streets/addresses (INE BNM + OSM; same connector as `/v1/geo`)
 - **/v1/nif** → NIF validator
 - **/v1/prr** → PRR / PT2030
 - **/v1/dre** → DRE legislation
@@ -102,7 +103,7 @@ OpenAPI for these routes is published at `/docs`.
 
 The gateway polls connector HTTP endpoints every 5 minutes, diffs against `EventState` (seen ids / hashes) and queues HMAC-signed POSTs to subscribed URLs. Connectors do not push events into the gateway. The first observation of each state key is stored without dispatch, so a restart does not replay the current snapshot.
 
-`GET /v1/nif` and `GET /v1/geo` are lookup-only (no events). `/v1/contracts` is an alias of `/v1/base` — subscribe to `base.contract.new`.
+`GET /v1/nif`, `GET /v1/geo` and `GET /v1/postal` are lookup-only (no events). `/v1/contracts` is an alias of `/v1/base` — subscribe to `base.contract.new`. `/v1/postal` is the same connector-geo process as `/v1/geo` (`GEO_SERVICE_URL`).
 
 Per-event filters live on the webhook document (`filters: { [eventName]: { [key]: value | value[] } }`). Location is an INE enum (name/slug/code in, code stored). Same-key values are OR; keys are AND. Aggregated events such as `fuel.prices.updated` send national averages unless a local filter is set, in which case only matching stations are delivered (or the event is skipped).
 

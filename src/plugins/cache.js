@@ -12,6 +12,7 @@
  *   /bdp         → 3600  (BdP rates sync once a day)
  *   /contracts   → 1800  (same data as /base)
  *   /geo         → 3600  (administrative geography)
+ *   /postal      → 600   (open-data streets/addresses, monthly ingest)
  *   /nif         → 300   (validation is cheap; company lookup can change)
  *   /prr         → 3600  (static programme catalogue)
  *   /pt2030      → 3600  (same connector as /prr)
@@ -34,6 +35,7 @@ export const CACHE_TTLS = {
   '/bdp': 3600,
   '/contracts': 1800,
   '/geo': 3600,
+  '/postal': 600,
   '/nif': 300,
   '/prr': 3600,
   '/pt2030': 3600,

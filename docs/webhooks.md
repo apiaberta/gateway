@@ -206,6 +206,7 @@ Reject the delivery if neither version matches. Optionally also reject if `|now 
 | --- | --- |
 | `/v1/nif` | On-demand NIF checksum and VIES lookup. No feed of new records. |
 | `/v1/geo` | Static administrative geography. Source of INE codes for webhook filters. |
+| `/v1/postal` | Open-data streets/addresses (INE BNM + OSM). Same connector as `/v1/geo`. |
 | `/v1/contracts` | Alias of `/v1/base`. Use `base.contract.new`. |
 
 ## Connector limitations
