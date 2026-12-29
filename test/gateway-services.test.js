@@ -66,7 +66,7 @@ const NEW_SERVICES = [
     prefix: '/fundos-eu',
     name: 'Fundos Europeus (PT2020 / PT2030 / PRR)',
     env: 'FUNDOS_EU_SERVICE_URL',
-    defaultTarget: 'http://localhost:3021',
+    defaultTarget: 'http://localhost:3022',
     publicRoute: '/v1/fundos-eu',
     ttl: 3600,
     samplePath: '/fundos-eu/stats'
@@ -307,8 +307,8 @@ test('proxy strips /v1 and keeps the connector prefix and query string', () => {
     'http://localhost:3007/farmacias/servico?municipality=0504'
   )
   assert.equal(
-    buildConnectorUrl('http://localhost:3021', '/v1/fundos-eu/beneficiarios?nif=512058407'),
-    'http://localhost:3021/fundos-eu/beneficiarios?nif=512058407'
+    buildConnectorUrl('http://localhost:3022', '/v1/fundos-eu/beneficiarios?nif=512058407'),
+    'http://localhost:3022/fundos-eu/beneficiarios?nif=512058407'
   )
   // same rewrite as existing connectors (fuel, etc.)
   assert.equal(
@@ -324,7 +324,7 @@ test('proxy strips /v1 and keeps the connector prefix and query string', () => {
 test('status checks hit {target}/health, not /v1/health', () => {
   assert.equal(serviceHealthUrl('http://localhost:3017'), 'http://localhost:3017/health')
   assert.equal(serviceHealthUrl('http://localhost:3020'), 'http://localhost:3020/health')
-  assert.equal(serviceHealthUrl('http://localhost:3021'), 'http://localhost:3021/health')
+  assert.equal(serviceHealthUrl('http://localhost:3022'), 'http://localhost:3022/health')
 })
 
 test('proxy forwards gateway paths to connector paths without /v1', async () => {
@@ -439,7 +439,7 @@ test('.env.example documents the new and previously missing service URLs', () =>
     'GTFS_SERVICE_URL=http://localhost:3018',
     'PARLAMENTO_SERVICE_URL=http://localhost:3019',
     'SNS_SERVICE_URL=http://localhost:3020',
-    'FUNDOS_EU_SERVICE_URL=http://localhost:3021',
+    'FUNDOS_EU_SERVICE_URL=http://localhost:3022',
     'FARMACIAS_SERVICE_URL=http://localhost:3007',
     'BDP_SERVICE_URL=http://localhost:3008',
     'GEO_SERVICE_URL=http://localhost:3009'

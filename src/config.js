@@ -123,7 +123,7 @@ export const config = {
     {
       name:   'Fundos Europeus (PT2020 / PT2030 / PRR)',
       prefix: '/fundos-eu',
-      target: process.env.FUNDOS_EU_SERVICE_URL || 'http://localhost:3021'
+      target: process.env.FUNDOS_EU_SERVICE_URL || 'http://localhost:3022'
     },
   ]
 }
