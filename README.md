@@ -10,6 +10,7 @@ Central API gateway for the API Aberta platform. Handles authentication, rate li
 - Health checks & status endpoint
 - 90-day uptime history (status page)
 - Service discovery & routing
+- In-memory GET cache for connector responses
 - Outbound webhooks (connector polling + per-event filters)
 
 ## Endpoints
@@ -36,6 +37,18 @@ Central API gateway for the API Aberta platform. Handles authentication, rate li
 - `DELETE /v1/auth/api-key` — Delete API key
 - All `/v1/*` service routes (fuel, ipma, base, ev, ine, anpc, farmacias, bdp, geo, nif, prr, dre, nasafirms, carris, gtfs, parlamento, sns, fundos-eu)
 - Webhooks (JWT or `X-API-Key`): `POST/GET /v1/webhooks`, `GET/PATCH/DELETE /v1/webhooks/:id`, `POST /v1/webhooks/:id/test`, `GET /v1/webhooks/:id/deliveries`
+
+## Response cache
+
+GET proxy responses are cached in memory, keyed by method and public URL (not by developer). Each service keeps its own TTL (`src/plugins/cache.js`). Cached replies include `X-Cache: HIT|MISS`, `X-Cache-Remaining`, and `Cache-Control: max-age=<remaining>, stale-while-revalidate=60`.
+
+A response is stored only when all of the following are true:
+
+1. The method is GET and the upstream status is 2xx.
+2. Upstream `Cache-Control` does not contain `no-store`, `no-cache`, or `private`.
+3. The JSON body is not empty.
+
+Empty heuristic: a JSON object is empty when `data` is an array of length 0, or the key `ultima_atualizacao` is present and `null`, or `total` is `0`, or `meta.total` is `0`. Non-JSON bodies and objects without those signals are cached as before. Empty replies are forwarded and not stored, so a connector that starts with blank aggregates cannot pin `data: []` / `ultima_atualizacao: null` for the full TTL. The next request goes to the connector again.
 
 ## Rate limiting
 
