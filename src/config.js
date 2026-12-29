@@ -120,5 +120,10 @@ export const config = {
       prefix: '/sns',
       target: process.env.SNS_SERVICE_URL || 'http://localhost:3020'
     },
+    {
+      name:   'Fundos Europeus (PT2020 / PT2030 / PRR)',
+      prefix: '/fundos-eu',
+      target: process.env.FUNDOS_EU_SERVICE_URL || 'http://localhost:3021'
+    },
   ]
 }

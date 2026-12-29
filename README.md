@@ -34,7 +34,7 @@ Central API gateway for the API Aberta platform. Handles authentication, rate li
 - `POST /v1/auth/api-key` — Generate API key
 - `POST /v1/auth/api-key/refresh` — Rotate API key
 - `DELETE /v1/auth/api-key` — Delete API key
-- All `/v1/*` service routes (fuel, ipma, base, ev, ine, anpc, farmacias, bdp, geo, nif, prr, dre, nasafirms, carris, gtfs, parlamento, sns)
+- All `/v1/*` service routes (fuel, ipma, base, ev, ine, anpc, farmacias, bdp, geo, nif, prr, dre, nasafirms, carris, gtfs, parlamento, sns, fundos-eu)
 - Webhooks (JWT or `X-API-Key`): `POST/GET /v1/webhooks`, `GET/PATCH/DELETE /v1/webhooks/:id`, `POST /v1/webhooks/:id/test`, `GET /v1/webhooks/:id/deliveries`
 
 ## Rate limiting
@@ -84,6 +84,7 @@ The gateway routes to these microservices:
 - **/v1/gtfs** → Transport schedules (GTFS)
 - **/v1/parlamento** → Parlamento (Assembleia da República)
 - **/v1/sns** → SNS Transparência
+- **/v1/fundos-eu** → Fundos Europeus (PT2020 / PT2030 / PRR)
 
 ## Status history
 

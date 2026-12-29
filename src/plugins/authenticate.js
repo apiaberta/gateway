@@ -40,6 +40,7 @@ export const PUBLIC_ROUTES = [
   '/v1/gtfs',
   '/v1/parlamento',
   '/v1/sns',
+  '/v1/fundos-eu',
 ]
 
 export async function authenticate(req, reply) {

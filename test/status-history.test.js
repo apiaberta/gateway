@@ -68,6 +68,7 @@ test('service ids strip leading slashes and /v1', () => {
   assert.equal(serviceIdFromPrefix('/v1/fuel'), 'fuel')
   assert.equal(serviceIdFromConfig({ prefix: '/parlamento' }), 'parlamento')
   assert.equal(serviceIdFromConfig({ prefix: '/farmacias' }), 'farmacias')
+  assert.equal(serviceIdFromConfig({ prefix: '/fundos-eu' }), 'fundos-eu')
 })
 
 test('uptime = (up + 0.5 * degraded) / checks', () => {
