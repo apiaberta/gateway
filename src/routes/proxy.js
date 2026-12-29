@@ -1,5 +1,5 @@
 import { config } from '../config.js'
-import { getCached, setCached, getTtl } from '../plugins/cache.js'
+import { getCached, setCached, getTtl, shouldCacheProxyResponse } from '../plugins/cache.js'
 
 /**
  * Connectors expose their own prefix (e.g. /carris/vehicles) and /health,
@@ -43,6 +43,12 @@ export function isOpaqueUpstreamError(status, body, contentType = '') {
  * GET requests are cached per URL (not per developer) so that identical
  * public queries benefit from the same cache entry.  Authenticated requests
  * still pass X-Developer-* headers so connectors can log usage correctly.
+ *
+ * A response is stored only for 2xx GET replies whose Cache-Control does not
+ * forbid shared caching, and whose JSON body is not empty (data:[],
+ * ultima_atualizacao:null, or total/meta.total 0). Empty and uncacheable
+ * replies are forwarded and left uncached so a connector warmup cannot pin
+ * a blank snapshot for the full service TTL.
  *
  * Response headers added:
  *   X-Cache: HIT | MISS
@@ -126,8 +132,15 @@ export async function proxyRoutes(app) {
         })
       }
 
-      // ── Cache write (successful GET only) ──────────────────────────────
-      if (req.method === 'GET' && upstream.ok) {
+      // ── Cache write (2xx GET, cacheable, non-empty only) ───────────────
+      const upstreamCacheControl = upstream.headers.get('cache-control')
+      if (shouldCacheProxyResponse({
+        method: req.method,
+        status: upstream.status,
+        cacheControl: upstreamCacheControl,
+        body: responseBody,
+        contentType
+      })) {
         setCached(cacheKey, {
           body: responseBody,
           status: upstream.status,

@@ -23,6 +23,21 @@
  *   /parlamento  → 1800
  *   /sns         → 3600
  *   /fundos-eu   → 3600  (PT2020 monthly; PRR daily)
+ *
+ * A GET response is stored only when all of these hold:
+ *   1. Status is 2xx.
+ *   2. Upstream Cache-Control does not include no-store, no-cache, or private.
+ *   3. The JSON body is not treated as empty (see isEmptyCachePayload).
+ *
+ * Empty heuristic (skip cache, do not use a short TTL):
+ *   A JSON object is empty when any of these is true:
+ *     - `data` is an array of length 0
+ *     - the key `ultima_atualizacao` is present and its value is null
+ *     - `total` is 0, or `meta.total` is 0
+ *   Non-JSON bodies, JSON arrays, and objects without those signals are not empty.
+ *   Legitimate empty searches are therefore not cached; the next request hits
+ *   the connector again. That is preferred to serving a warmup snapshot
+ *   (`data: []`, `ultima_atualizacao: null`) for the full service TTL.
  */
 
 export const CACHE_TTLS = {
@@ -73,6 +88,61 @@ export function setCached(key, data, ttlSeconds) {
 
 export function getTtl(servicePrefix) {
   return CACHE_TTLS[servicePrefix] ?? DEFAULT_TTL
+}
+
+export function clearCache() {
+  store.clear()
+}
+
+/**
+ * True when Cache-Control asks shared caches not to store the response.
+ * Matches the directive names no-store, no-cache, and private (case-insensitive).
+ */
+export function cacheControlForbidsStore(header) {
+  if (header == null || header === '') return false
+  for (const part of String(header).split(',')) {
+    const name = part.trim().split('=')[0].trim().toLowerCase()
+    if (name === 'no-store' || name === 'no-cache' || name === 'private') return true
+  }
+  return false
+}
+
+/**
+ * Empty JSON payloads are not cached. See the heuristic in the file header.
+ */
+export function isEmptyCachePayload(body, contentType = '') {
+  const text = String(body ?? '')
+  if (!text) return false
+
+  const type = String(contentType || '')
+  const trimmed = text.trim()
+  const looksJson = type.includes('json') || trimmed.startsWith('{') || trimmed.startsWith('[')
+  if (!looksJson) return false
+
+  let parsed
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return false
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+
+  if (Array.isArray(parsed.data) && parsed.data.length === 0) return true
+  if (Object.prototype.hasOwnProperty.call(parsed, 'ultima_atualizacao') && parsed.ultima_atualizacao == null) {
+    return true
+  }
+  if (parsed.total === 0) return true
+  if (parsed.meta && typeof parsed.meta === 'object' && parsed.meta.total === 0) return true
+  return false
+}
+
+export function shouldCacheProxyResponse({ method, status, cacheControl, body, contentType } = {}) {
+  if (method !== 'GET') return false
+  if (!Number.isInteger(status) || status < 200 || status > 299) return false
+  if (cacheControlForbidsStore(cacheControl)) return false
+  if (isEmptyCachePayload(body, contentType)) return false
+  return true
 }
 
 export function cacheStats() {
