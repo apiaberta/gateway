@@ -343,6 +343,12 @@ export const LOOKUP_ONLY_SERVICES = [
     name: 'Public Contracts alias (BASE)',
     reason: 'Alias of /v1/base. Subscribe to base.contract.new.',
     reason_pt: 'Alias de /v1/base. Use o evento base.contract.new; não existe evento próprio.'
+  },
+  {
+    service: '/v1/fundos-eu',
+    name: 'Fundos Europeus (PT2020 / PT2030 / PRR)',
+    reason: 'On-demand lookup of EU-funds beneficiaries and projects by NIF. Daily ingest, no event feed.',
+    reason_pt: 'Consulta pontual de beneficiários e projetos de fundos europeus por NIF. Ingestão diária; não gera eventos.'
   }
 ]
 

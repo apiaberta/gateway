@@ -22,6 +22,7 @@
  *   /gtfs        → 300   (static schedules, default TTL)
  *   /parlamento  → 1800
  *   /sns         → 3600
+ *   /fundos-eu   → 3600  (PT2020 monthly; PRR daily)
  */
 
 export const CACHE_TTLS = {
@@ -45,6 +46,7 @@ export const CACHE_TTLS = {
   '/gtfs': 300,
   '/parlamento': 1800,
   '/sns': 3600,
+  '/fundos-eu': 3600,
 }
 
 const DEFAULT_TTL = 300 // 5 min fallback
